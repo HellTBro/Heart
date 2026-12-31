@@ -34,8 +34,9 @@ button:focus-visible{outline:2px solid #9deaff;outline-offset:4px}
 .quiet nav:not(:focus-within){opacity:0;pointer-events:none}
 .quiet{cursor:none}
 #shrink,.expanded #grow{display:none}.expanded #shrink{display:block}
-#signature{position:absolute;left:50%;top:48.5%;transform:translate(-50%,-50%);pointer-events:none;display:flex;opacity:0;gap:1.04em;font:700 6px/.95 Consolas,"Liberation Mono","Courier New",monospace}
-#signature span{white-space:pre;text-shadow:0 0 .27em currentColor}
+#signature{flex:none;width:min(92%,510px);margin:0 0 clamp(12px,2.4vh,22px);text-align:center;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.24em;opacity:0;min-height:calc(2 * 1.24em + .24em);font:700 clamp(14px,4.3vw,21px)/1.24 Consolas,"Liberation Mono","Courier New",monospace;letter-spacing:.03em}
+#signature .sig-line{display:flex;flex-wrap:wrap;justify-content:center;column-gap:.02em;white-space:pre}
+#signature .sig-ch{display:inline-block;opacity:0;text-shadow:0 0 .38em currentColor}
 #editor{width:min(88%,510px);flex:none;color:#c5c7dc;background:#0b0c13;border-radius:15px;overflow:hidden;border:1px solid #272936;pointer-events:none}
 .head{height:var(--bar);background:linear-gradient(115deg,#191a25,#14151f);display:flex;align-items:center;justify-content:center;position:relative;border-bottom:1px solid #ffffff08;font:500 var(--font)/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:.02em;color:#bbbccd}
 .head i{position:absolute;left:13px;width:7px;height:7px;border-radius:50%;background:#ff716e;box-shadow:12px 0 #f7bd54,24px 0 #51ce92}
@@ -51,8 +52,9 @@ button:focus-visible{outline:2px solid #9deaff;outline-offset:4px}
 .finished .active .token:after{animation:cursor 1.65s ease-in-out infinite}
 @keyframes cursor{0%,100%{opacity:1}50%{opacity:.08}}
 @media(max-height:600px){main{--gap:13px;--bar:24px;--line:14px;--font:10px;padding-top:calc(var(--safe-t) + 20px)}nav{top:calc(var(--safe-t) + 8px);right:calc(env(safe-area-inset-right,0px) + 8px)}}
-@media(max-height:475px) and (orientation:landscape){
+ @media(max-height:475px) and (orientation:landscape){
  main{--gap:8px;--line:13px;--bar:21px;padding-top:var(--safe-t)}
+ #signature{margin-bottom:6px;font-size:clamp(12px,2.2vw,16px)}
  #editor{width:min(82%,385px);border-radius:11px}
  #scroll{height:calc(3 * var(--line));margin:5px 0 7px}
 }
@@ -64,8 +66,8 @@ button:focus-visible{outline:2px solid #9deaff;outline-offset:4px}
 <main>
 <div id="display">
 <canvas aria-label="Бабочка превращается в рой бабочек, а затем в сердце" role="img"></canvas>
-<div id="signature" role="img" aria-label="Катя"></div>
 </div>
+<div id="signature" role="img" aria-label="С наступающим Новым годом, Катя"></div>
 <div id="editor" aria-hidden="true">
   <div class="head"><i></i>butterfly.js<svg viewBox="0 0 24 24"><path d="M7 7 2 12l5 5m10-10 5 5-5 5M14 4l-4 16"/></svg></div>
   <div id="scroll"><div id="source"></div></div>
@@ -86,21 +88,32 @@ const range=(a,b)=>a+(b-a)*rand(), noise=()=>rand()+rand()+rand()-1.5;
 const clip=n=>max(0,min(1,n)), ease=n=>clip(n)**2*(3-2*clip(n));
 const lerp=(a,b,t)=>a+(b-a)*t;
 // Use the animation clock for both the editor and the scene.
-// Each letter is a stencil. Only the individual digits are painted.
+// Bottom greeting styled in the same glowing pastel lavender-to-pink monospace palette.
 const signature=document.querySelector('#signature');
-const patterns=[
- ['110000011','110000110','110001100','110011000','110110000','111100000','110110000','110011000','110001100','110000110','110000011'],
- ['00000000','00000000','00000000','01111110','11000111','00000011','01111111','11000011','11000011','11000111','01111011'],
- ['00000000','00000000','00000000','11111111','11111111','00011000','00011000','00011000','00011000','00011000','00011000'],
- ['00000000','00000000','00000000','01111111','11000011','11000011','11000011','01111111','00110011','01100011','11000011']
-];
-const letters=patterns.map((rows,index)=>{
-  const part=document.createElement('span');
-  part.style.color=['#bbadff','#e1b4ff','#ffb8ec','#ffa1d5'][index];
-  let digit=index;
-  part.textContent=rows.map(row=>Array.from(row,c=>c==='0'?' ':'0101101001110010'[digit++%16]).join('')).join('\n');
-  signature.appendChild(part);return part;
-});
+const wishLines=['С наступающим','Новым годом, Катя'];
+const wishPalette=[[187,173,255],[225,180,255],[255,184,236],[255,161,213]];
+const letters=[];
+function sampleWishColor(u){
+  const p=clip(u)*(wishPalette.length-1),i=min(wishPalette.length-2,floor(p)),f=p-i;
+  const a=wishPalette[i],b=wishPalette[i+1];
+  return 'rgb('+Math.round(lerp(a[0],b[0],f))+','+Math.round(lerp(a[1],b[1],f))+','+Math.round(lerp(a[2],b[2],f))+')';
+}
+const totalWishChars=wishLines.reduce((n,s)=>n+s.length,0);
+let charIdx=0;
+for(const text of wishLines){
+  const row=document.createElement('div');
+  row.className='sig-line';
+  for(const ch of text){
+    const span=document.createElement('span');
+    span.className='sig-ch';
+    span.textContent=ch;
+    span.style.color=sampleWishColor(charIdx/max(1,totalWishChars-1));
+    row.appendChild(span);
+    letters.push(span);
+    charIdx++;
+  }
+  signature.appendChild(row);
+}
 const source=document.querySelector('#source');
 const editor=document.querySelector('#editor');
 const viewport=document.querySelector('#scroll');
@@ -127,10 +140,9 @@ const script=[
   [19.81,'});'],
   [20.23,'await swarm.gather(heart);'],
   [21.64,'heart.shimmer();'],
-  [22.52,'const name = String.fromCharCode('],
-  [23.68,'  0x041A, 0x0430, 0x0442, 0x044F'],
-  [24.91,');'],
-  [25.32,'heart.write(name);']
+  [22.52,'const wish = "С наступающим";'],
+  [23.78,'const to = "Новым годом, Катя";'],
+  [25.05,'heart.caption(wish, to);']
 ];
 const blocks=script.map(([start,line],i)=>{
   const row=document.createElement('div'), token=document.createElement('div');
@@ -194,14 +206,14 @@ function writeCode(t){
       typed=true;editor.classList.add('finished');
     }
   }
-  if(!printed && t>=24.02){
+  if(!printed && t>=23.8){
     signature.style.opacity='1';
     for(let i=0;i<letters.length;i++){
-      const progress=ease((t-24.02-i*.38)/.69);
+      const progress=ease((t-23.8-i*.055)/.52);
       letters[i].style.opacity=progress;
-      letters[i].style.transform='translateY('+((1-progress)*.22)+'em)';
+      letters[i].style.transform='translateY('+((1-progress)*.26)+'em)';
     }
-    printed=t>=25.92;
+    printed=t>=23.8+letters.length*.055+.55;
   }
 }
 
@@ -543,7 +555,6 @@ function resize(){
   width=max(1,Math.round(w*ratio));height=max(1,Math.round(h*ratio));
   scale=min(width/1120,height/1160);
   span=min(1.,height/scale/1920.);
-  signature.style.fontSize=(scale/ratio*16.4)+'px';
   visibleRows=Math.round(viewport.clientHeight / parseFloat(getComputedStyle(viewport).lineHeight));
   scrollAt=-1;
   if(canvas.width!==width||canvas.height!==height){
